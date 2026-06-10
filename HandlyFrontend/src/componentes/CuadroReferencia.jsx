@@ -53,12 +53,14 @@ const estiloSeccionTexto = {
 };
 
 /**
- * Panel de referencia: carga dinámicamente /videos/<id>.mp4 según la seña
- * activa. Si el archivo no existe (proyecto sin videos cargados aún), muestra
- * un placeholder en vez de un <video> roto — sin errores en consola.
+ * Panel de referencia: carga dinámicamente el recurso de ejemplo según la seña
+ * activa. Soporta tanto video (/videos/<id>.mp4) como imagen
+ * (/videos/<id>.jpg) según `sena.esImagen`. Si el archivo no existe (proyecto
+ * sin recursos cargados aún), muestra un placeholder en vez de un elemento
+ * roto — sin errores en consola.
  */
 export default function CuadroReferencia({ sena }) {
-  const [videoDisponible, setVideoDisponible] = useState(true);
+  const [mediaDisponible, setMediaDisponible] = useState(true);
 
   return (
     <div style={estiloPanel}>
@@ -66,23 +68,35 @@ export default function CuadroReferencia({ sena }) {
         <span className="badge-pill" style={estiloBadge}>
           ★ EJEMPLO
         </span>
-        {videoDisponible ? (
-          <video
-            key={sena.video}
-            style={estiloVideo}
-            src={sena.video}
-            autoPlay
-            loop
-            muted
-            playsInline
-            onError={() => setVideoDisponible(false)}
-          />
+        {mediaDisponible ? (
+          sena.esImagen ? (
+            <img
+              key={sena.media}
+              style={estiloVideo}
+              src={sena.media}
+              alt={`Ejemplo de la seña ${sena.nombre}`}
+              onError={() => setMediaDisponible(false)}
+            />
+          ) : (
+            <video
+              key={sena.media}
+              style={estiloVideo}
+              src={sena.media}
+              autoPlay
+              loop
+              muted
+              playsInline
+              onError={() => setMediaDisponible(false)}
+            />
+          )
         ) : (
           <div style={estiloPlaceholder}>
-            <span style={{ fontSize: "2rem" }}>🎬</span>
-            <strong>Video de referencia no disponible todavía</strong>
+            <span style={{ fontSize: "2rem" }}>{sena.esImagen ? "🖼️" : "🎬"}</span>
+            <strong>
+              {sena.esImagen ? "Imagen" : "Video"} de referencia no disponible todavía
+            </strong>
             <span style={{ fontSize: "0.85rem", color: "var(--gris-texto)" }}>
-              Agrega <code>{sena.video}</code> en <code>web/public</code> para mostrarlo aquí.
+              Agrega <code>{sena.media}</code> en <code>web/public</code> para mostrarlo aquí.
             </span>
           </div>
         )}

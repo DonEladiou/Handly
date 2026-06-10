@@ -41,13 +41,16 @@ function nombreLegible(id) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function sena(id, tipo, modalidad) {
+const EXTENSIONES_IMAGEN = ["jpg", "jpeg", "png", "gif", "webp"];
+
+function sena(id, tipo, modalidad, extension = "mp4") {
   return {
     id,
     nombre: nombreLegible(id),
     tipo,
     modalidad,
-    video: `/videos/${id}.mp4`,
+    media: `/videos/${id}.${extension}`,
+    esImagen: EXTENSIONES_IMAGEN.includes(extension.toLowerCase()),
     descripcion: descripciones[id] ?? "",
   };
 }
@@ -59,7 +62,7 @@ export const MODULOS = [
     descripcion: "Practica el alfabeto dactilológico de la LSCh, seña por seña.",
     disponible: true,
     senas: ["letra_a", "letra_e", "letra_i", "letra_o", "letra_u"].map((id) =>
-      sena(id, TIPO.ESTATICA, MODALIDAD.MANOS)
+      sena(id, TIPO.ESTATICA, MODALIDAD.MANOS, "jpg")
     ),
   },
   {
