@@ -47,7 +47,7 @@ class SignRecorder(object):
         """
         Initialize sign_distances & start recording
         """
-        self.reference_signs["distance"].values[:] = 0
+        self.reference_signs["distance"] = 0.0
         self.recorded_results = []
         self.last_result = ""
         self.last_scores = {}

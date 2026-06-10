@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 const estiloPanel = {
   flex: 1,
@@ -61,6 +61,38 @@ const estiloSeccionTexto = {
  */
 export default function CuadroReferencia({ sena }) {
   const [mediaDisponible, setMediaDisponible] = useState(true);
+  const [timestamp, setTimestamp] = useState(Date.now());
+  const videoRef = useRef(null);
+
+  const handleReplay = () => {
+    if (sena.esImagen) {
+      setTimestamp(Date.now());
+      setMediaDisponible(true);
+    } else {
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0;
+        videoRef.current.play();
+      }
+    }
+  };
+
+  const estiloBoton = {
+    position: "absolute",
+    bottom: 16,
+    right: 16,
+    padding: "8px 16px",
+    backgroundColor: "var(--purpura)",
+    color: "white",
+    border: "none",
+    borderRadius: "20px",
+    cursor: "pointer",
+    fontWeight: "bold",
+    zIndex: 20,
+    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+    display: "flex",
+    alignItems: "center",
+    gap: "6px"
+  };
 
   return (
     <div style={estiloPanel}>
@@ -70,24 +102,34 @@ export default function CuadroReferencia({ sena }) {
         </span>
         {mediaDisponible ? (
           sena.esImagen ? (
-            <img
-              key={sena.media}
-              style={estiloVideo}
-              src={sena.media}
-              alt={`Ejemplo de la seña ${sena.nombre}`}
-              onError={() => setMediaDisponible(false)}
-            />
+            <>
+              <img
+                key={sena.media}
+                style={estiloVideo}
+                src={`${sena.media}?t=${timestamp}`}
+                alt={`Ejemplo de la seña ${sena.nombre}`}
+                onError={() => setMediaDisponible(false)}
+              />
+              <button onClick={handleReplay} style={estiloBoton}>
+                Recargar
+              </button>
+            </>
           ) : (
-            <video
-              key={sena.media}
-              style={estiloVideo}
-              src={sena.media}
-              autoPlay
-              loop
-              muted
-              playsInline
-              onError={() => setMediaDisponible(false)}
-            />
+            <>
+              <video
+                ref={videoRef}
+                key={sena.media}
+                style={estiloVideo}
+                src={sena.media}
+                autoPlay
+                muted
+                playsInline
+                onError={() => setMediaDisponible(false)}
+              />
+              <button onClick={handleReplay} style={estiloBoton}>
+                Repetir
+              </button>
+            </>
           )
         ) : (
           <div style={estiloPlaceholder}>
