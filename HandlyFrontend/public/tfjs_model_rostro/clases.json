@@ -1,0 +1,9 @@
+{
+  "clases": [
+    "alegre",
+    "enojado",
+    "normal",
+    "sorprendido",
+    "triste"
+  ]
+}

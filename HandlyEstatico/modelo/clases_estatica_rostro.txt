@@ -1,0 +1,5 @@
+alegre
+enojado
+normal
+sorprendido
+triste

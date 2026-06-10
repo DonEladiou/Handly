@@ -1,0 +1,9 @@
+falso_o
+letra_a
+letra_b
+letra_c
+letra_d
+letra_e
+letra_i
+letra_o
+letra_u

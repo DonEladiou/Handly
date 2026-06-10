@@ -98,6 +98,18 @@
       0%,100% { opacity: 1; } 50% { opacity: .3; }
     }
 
+    /* Cuenta regresiva sobre la cámara */
+    .countdown-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 5rem; font-weight: 800;
+      color: var(--text);
+      background: rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none;
+      transition: opacity .15s;
+    }
+    .countdown-overlay.visible { opacity: 1; }
+
     /* ── Panel de score ── */
     .score-panel {
       background: var(--surface);
@@ -108,6 +120,23 @@
     .panel-sign {
       font-size: 1.55rem; font-weight: 700;
       margin-bottom: .85rem; min-height: 2rem;
+    }
+
+    .record-btn {
+      width: 100%;
+      padding: .7rem 1rem;
+      margin-bottom: .9rem;
+      border: none; border-radius: 10px;
+      background: var(--accent);
+      color: var(--text);
+      font-size: 0.95rem; font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, opacity .2s;
+    }
+    .record-btn:disabled {
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+      cursor: not-allowed;
     }
 
     /* Barra de score — siempre visible, solo cambia color */
@@ -223,11 +252,14 @@
         <div class="rec-dot"></div>
         <span>GRABANDO</span>
       </div>
+      <div class="countdown-overlay" id="countdown-overlay"></div>
     </div>
 
     <div class="score-panel">
       <div class="panel-hint">Seña activa</div>
       <div class="panel-sign" id="panel-sign">—</div>
+
+      <button class="record-btn" id="record-btn" disabled>Grabar seña</button>
 
       <!-- Barra del SCORE (porcentaje real) -->
       <div class="score-row">
@@ -269,16 +301,18 @@
   const badge      = document.getElementById('correcto-badge');
   const recInd     = document.getElementById('rec-indicator');
   const placeholder = document.getElementById('placeholder');
+  const recordBtn  = document.getElementById('record-btn');
+  const countdownOverlay = document.getElementById('countdown-overlay');
 
   canvas.width  = 640;
   canvas.height = 480;
 
+  const COUNTDOWN_SECONDS = 3;
+
   let ws           = null;
   let activeSign   = null;
-  let sendTimer    = null;
+  let capturing    = false;   // entre el countdown y el resultado final
   let correctTimer = null;
-  let lastScore    = null;    // último score recibido del servidor
-  let wasRecording = false;   // para detectar transición grabando→no grabando
 
   // ── Cámara ──────────────────────────────────────────────────────────
   navigator.mediaDevices.getUserMedia({ video: true, audio: false })
@@ -313,35 +347,35 @@
   function connectWS() {
     ws = new WebSocket(`ws://${location.host}/ws`);
     ws.onmessage = handleMessage;
-    ws.onclose   = () => setTimeout(connectWS, 1200);
+    ws.onclose   = () => {
+      if (capturing) cancelCapture('Conexión perdida, reintentando…');
+      setTimeout(connectWS, 1200);
+    };
   }
 
+  // El servidor responde a cada frame que le mandamos. Mientras "recording"
+  // sea true, le mandamos el siguiente frame (bucle cerrado): así la captura
+  // corre tan rápido como el servidor pueda procesar, igual que el bucle de
+  // practicar.py, sin imponer un fps fijo.
   function handleMessage(e) {
     const { score, recording, progress } = JSON.parse(e.data);
 
-    // ── Barra de progreso de captura ──
+    if (!capturing) return;
+
     recFill.style.width = recording ? progress + '%' : '0%';
-    recLabel.textContent = recording ? `Grabando… ${progress}%` : 'Esperando movimiento';
+    recLabel.textContent = recording ? `Grabando… ${progress}%` : 'Procesando…';
     recInd.classList.toggle('visible', recording);
 
-    // ── Cuando termina la grabación → mostrar score ──
-    if (wasRecording && !recording) {
-      // Se acaba de completar una captura
-      const pct = (score !== null && score !== undefined) ? Math.round(Math.max(0, Math.min(100, score))) : 0;
-      lastScore = pct;
-      showScore(pct);
-      if (pct >= 70) showCorrecto();
+    if (recording) {
+      sendFrame(false);
+      return;
     }
 
-    // ── Si llega un score nuevo fuera de transición (primer intento, etc.) ──
-    if (!recording && score !== null && score !== undefined && lastScore === null) {
-      const pct = Math.round(Math.max(0, Math.min(100, score)));
-      lastScore = pct;
-      showScore(pct);
-      if (pct >= 70) showCorrecto();
-    }
-
-    wasRecording = recording;
+    // recording === false → la secuencia terminó, llegó el resultado final
+    const pct = (score !== null && score !== undefined) ? Math.round(Math.max(0, Math.min(100, score))) : 0;
+    showScore(pct);
+    if (pct >= 70) showCorrecto();
+    finishCapture();
   }
 
   // ── Mostrar score en barras ───────────────────────────────────────────
@@ -362,6 +396,7 @@
 
   // ── Seleccionar seña ──────────────────────────────────────────────────
   function selectSign(sign) {
+    if (capturing) return;          // no cambiar de seña a mitad de una grabación
     if (activeSign === sign) return;
 
     if (activeSign) {
@@ -372,9 +407,7 @@
       if (cp) cp.textContent = '—';
     }
 
-    activeSign   = sign;
-    lastScore    = null;
-    wasRecording = false;
+    activeSign = sign;
 
     document.getElementById(`card-${sign}`).classList.add('activo');
     panelSign.textContent = sign;
@@ -382,21 +415,71 @@
     scoreFill.classList.remove('verde');
     scorePct.textContent  = '—';
     recFill.style.width   = '0%';
-    recLabel.textContent  = 'Esperando movimiento';
-    statusText.textContent = 'Realizá la seña delante de la cámara';
+    recLabel.textContent  = 'Esperando…';
+    statusText.textContent = 'Presioná "Grabar seña" cuando estés listo';
     badge.style.display   = 'none';
     if (correctTimer) { clearTimeout(correctTimer); correctTimer = null; }
 
-    if (sendTimer) clearInterval(sendTimer);
-    sendTimer = setInterval(sendFrame, 100);  // 10 fps
+    recordBtn.disabled = false;
+  }
+
+  // ── Botón "Grabar seña": cuenta regresiva + grabación ─────────────────
+  recordBtn.addEventListener('click', startCapture);
+
+  function startCapture() {
+    if (!activeSign || capturing || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    capturing = true;
+    recordBtn.disabled = true;
+    badge.style.display = 'none';
+    if (correctTimer) { clearTimeout(correctTimer); correctTimer = null; }
+    document.getElementById(`card-${activeSign}`)?.classList.remove('correcto-card');
+
+    runCountdown(COUNTDOWN_SECONDS, () => {
+      statusText.textContent = 'Realizá la seña…';
+      sendFrame(true);   // primer frame: arranca la grabación en el servidor
+    });
+  }
+
+  function runCountdown(secondsLeft, onDone) {
+    if (secondsLeft <= 0) {
+      countdownOverlay.classList.remove('visible');
+      return onDone();
+    }
+    countdownOverlay.textContent = secondsLeft;
+    countdownOverlay.classList.add('visible');
+    statusText.textContent = `Prepárate… ${secondsLeft}`;
+    setTimeout(() => runCountdown(secondsLeft - 1, onDone), 1000);
+  }
+
+  function finishCapture() {
+    capturing = false;
+    recordBtn.disabled = false;
+    recFill.style.width  = '0%';
+    recLabel.textContent = 'Esperando…';
+    recInd.classList.remove('visible');
+  }
+
+  function cancelCapture(message) {
+    capturing = false;
+    countdownOverlay.classList.remove('visible');
+    recFill.style.width  = '0%';
+    recLabel.textContent = 'Esperando…';
+    recInd.classList.remove('visible');
+    recordBtn.disabled = !activeSign;
+    statusText.textContent = message;
   }
 
   // ── Enviar frame ──────────────────────────────────────────────────────
-  function sendFrame() {
-    if (!activeSign || !ws || ws.readyState !== WebSocket.OPEN) return;
+  function sendFrame(start) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    ws.send(JSON.stringify({ sign: activeSign, frame: canvas.toDataURL('image/jpeg', 0.85) }));
+    ws.send(JSON.stringify({
+      sign: activeSign,
+      frame: canvas.toDataURL('image/jpeg', 0.85),
+      start,
+    }));
   }
 
   // ── ¡Correcto! ────────────────────────────────────────────────────────

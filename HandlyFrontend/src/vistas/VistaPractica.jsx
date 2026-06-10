@@ -1,0 +1,149 @@
+import { useRef } from "react";
+import CuadroCamara from "../componentes/CuadroCamara";
+import CuadroReferencia from "../componentes/CuadroReferencia";
+import BarraProgreso from "../componentes/BarraProgreso";
+import { usePracticaSena } from "../deteccion/usePracticaSena";
+
+const estiloContenido = {
+  flex: 1,
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 24,
+  padding: "20px 30px",
+  alignItems: "stretch",
+  minHeight: 0,
+};
+
+const estiloZonaAccion = {
+  flexShrink: 0,
+  padding: "0 30px 28px",
+};
+
+const MENSAJES_ESTADO = {
+  cargando: "Cargando modelo y cámara…",
+  "sin-camara": "No se pudo acceder a la cámara. Revisa los permisos del navegador.",
+  error: "Ocurrió un problema iniciando la detección. Intenta recargar la página.",
+};
+
+/**
+ * Pantalla de práctica de UNA seña con flujo de botón:
+ *   esperando → contando (3-2-1 en overlay) → grabando → resultado
+ *
+ * Durante "grabando" se captura el mejor % logrado en la ventana de tiempo
+ * (2 s para estáticas, 3 s para dinámicas). Al terminar se muestra el resultado
+ * con opciones de reintentar o volver al listado de señas del módulo.
+ */
+export default function VistaPractica({ sena, onVolver }) {
+  const webcamRef = useRef(null);
+  const {
+    estado, fase, cuenta,
+    porcentaje, resultado, progresoGrabacion,
+    aprobado, mensaje, landmarksRef,
+    iniciar, reintentar,
+  } = usePracticaSena(sena, webcamRef, true);
+
+  const estadoCamara =
+    estado === "cargando" || estado === "sin-camara" || estado === "error"
+      ? MENSAJES_ESTADO[estado]
+      : null;
+
+  return (
+    <>
+      <div style={estiloContenido}>
+        <CuadroCamara
+          ref={webcamRef}
+          estado={estadoCamara}
+          landmarksRef={landmarksRef}
+          modalidad={sena.modalidad}
+          cuentaRegresiva={fase === "contando" ? cuenta : null}
+        />
+        <CuadroReferencia sena={sena} />
+      </div>
+
+      <div style={estiloZonaAccion}>
+        {/* ── Cargando / error ── */}
+        {estado !== "listo" && (
+          <p style={{ textAlign: "center", color: "var(--gris-texto)", margin: 0 }}>
+            {MENSAJES_ESTADO[estado]}
+          </p>
+        )}
+
+        {/* ── Esperando: botón iniciar ── */}
+        {estado === "listo" && fase === "esperando" && (
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <button type="button" className="boton-primario" onClick={iniciar}>
+              ▶&nbsp; Iniciar seña
+            </button>
+          </div>
+        )}
+
+        {/* ── Contando: animación de preparación ── */}
+        {estado === "listo" && fase === "contando" && (
+          <div style={{ textAlign: "center", padding: "4px 0" }}>
+            <p style={{ margin: 0, color: "var(--gris-texto)", fontWeight: 600, fontSize: "1.1rem" }}>
+              Prepárate…
+            </p>
+          </div>
+        )}
+
+        {/* ── Grabando: solo barra de tiempo, sin porcentaje en vivo ── */}
+        {estado === "listo" && fase === "grabando" && (
+          <div style={{ maxWidth: 640, margin: "0 auto" }}>
+            <div style={{
+              width: "100%",
+              height: 22,
+              borderRadius: "var(--radio-pill)",
+              backgroundColor: "#e9e4f9",
+              overflow: "hidden",
+              boxShadow: "inset 0 2px 4px rgba(0,0,0,0.08)",
+            }}>
+              <div style={{
+                width: `${Math.round(progresoGrabacion * 100)}%`,
+                height: "100%",
+                backgroundColor: "var(--purpura)",
+                transition: "width 0.1s linear",
+              }} />
+            </div>
+            <p style={{ textAlign: "center", margin: "10px 0 0", color: "var(--gris-texto)", fontWeight: 600 }}>
+              Realizando seña…
+            </p>
+          </div>
+        )}
+
+        {/* ── Resultado ── */}
+        {estado === "listo" && fase === "resultado" && (
+          <div>
+            <BarraProgreso
+              porcentaje={resultado}
+              aprobado={aprobado}
+              mensaje={mensaje ?? "Mejor coincidencia lograda"}
+            />
+            <div
+              style={{
+                display: "flex",
+                gap: 12,
+                justifyContent: "center",
+                marginTop: 18,
+              }}
+            >
+              <button
+                type="button"
+                className="boton-secundario"
+                onClick={reintentar}
+              >
+                ↺&nbsp; Reintentar
+              </button>
+              <button
+                type="button"
+                className="boton-primario"
+                onClick={onVolver}
+              >
+                ←&nbsp; Volver
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

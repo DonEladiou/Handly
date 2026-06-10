@@ -1,0 +1,72 @@
+{
+  "letra_a": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_a"
+  },
+  "letra_b": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_b"
+  },
+  "letra_c": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_c"
+  },
+  "letra_d": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_d"
+  },
+  "enojado": {
+    "tipo": "estatica",
+    "modalidad": "rostro",
+    "ruta": "estatica/rostro/enojado"
+  },
+  "normal": {
+    "tipo": "estatica",
+    "modalidad": "rostro",
+    "ruta": "estatica/rostro/normal"
+  },
+  "sorprendido": {
+    "tipo": "estatica",
+    "modalidad": "rostro",
+    "ruta": "estatica/rostro/sorprendido"
+  },
+  "letra_e": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_e"
+  },
+  "letra_i": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_i"
+  },
+  "letra_o": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_o"
+  },
+  "letra_u": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/letra_u"
+  },
+  "falso_o": {
+    "tipo": "estatica",
+    "modalidad": "manos",
+    "ruta": "estatica/manos/falso_o"
+  },
+  "alegre": {
+    "tipo": "estatica",
+    "modalidad": "rostro",
+    "ruta": "estatica/rostro/alegre"
+  },
+  "triste": {
+    "tipo": "estatica",
+    "modalidad": "rostro",
+    "ruta": "estatica/rostro/triste"
+  }
+}

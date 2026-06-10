@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TIPO } from "../data/modulos";
+import { crearMotorEstatica } from "./motorEstatica";
+import { iniciarLandmarker, detenerLandmarker } from "./landmarks";
+import { crearConexionPractica } from "./conexionServidor";
+
+export const UMBRAL_APROBACION_PRACTICA = 60;
+
+// Ventana de grabación para señas estáticas (LSTM local).
+const MS_GRABACION_ESTATICA = 2000;
+
+/**
+ * Flujo de práctica con botón de inicio:
+ *   esperando → contando (3-2-1) → grabando → resultado
+ *
+ * Señas DINÁMICAS (módulo Palabras): el scoring lo hace servidor.py vía
+ * WebSocket (SignRecorder, seq_len=50, tolerancia=2.5 — misma fidelidad que
+ * practicar.py). Aquí solo se espera a que la cámara esté lista, se cuenta
+ * 3-2-1 y se delega la grabación/evaluación a conexionServidor.
+ *
+ * Señas ESTÁTICAS (Letras/Expresiones): usan el motor TF.js local
+ * (crearMotorEstatica), sin cambios respecto a su implementación previa.
+ */
+export function usePracticaSena(sena, videoRef, activo) {
+  const [estado, setEstado] = useState("cargando"); // cargando | listo | sin-camara | error
+  const [fase, setFase] = useState("esperando");    // esperando | contando | grabando | resultado
+  const [cuenta, setCuenta] = useState(3);
+  const [porcentaje, setPorcentaje] = useState(0);      // live durante grabando (estáticas)
+  const [resultado, setResultado] = useState(0);          // mejor % / score al terminar
+  const [aprobado, setAprobado] = useState(false);
+  const [progresoGrabacion, setProgresoGrabacion] = useState(0); // 0..1
+  const [mensaje, setMensaje] = useState(null); // motivo de rechazo de servidor.py, si aplica
+
+  const motorRef = useRef(null);
+  const conexionRef = useRef(null);
+  const rafRef = useRef(null);
+  const montadoRef = useRef(true);
+  const landmarksRef = useRef(null);
+
+  // Refs de flujo (no disparan re-render)
+  const faseRef = useRef("esperando");
+  const mejorRef = useRef(0);
+  const inicioRef = useRef(0);
+
+  const esDinamica = sena.tipo === TIPO.DINAMICA;
+
+  // ── Carga del motor + loop RAF ────────────────────────────────────────────
+  useEffect(() => {
+    montadoRef.current = true;
+    setEstado("cargando");
+    setFase("esperando");
+    faseRef.current = "esperando";
+    setPorcentaje(0);
+    setResultado(0);
+    setAprobado(false);
+    setProgresoGrabacion(0);
+    setMensaje(null);
+    mejorRef.current = 0;
+
+    if (!activo) return undefined;
+
+    let cancelado = false;
+
+    if (esDinamica) {
+      conexionRef.current = crearConexionPractica();
+
+      // Solo esperamos a que la cámara entregue frames: el scoring corre
+      // del lado de servidor.py, no hay landmarker local que cargar.
+      function esperarCamara() {
+        if (cancelado) return;
+        const video = videoRef.current?.video;
+        if (video && video.readyState >= 2) {
+          if (!montadoRef.current) return;
+          setEstado("listo");
+          return;
+        }
+        rafRef.current = requestAnimationFrame(esperarCamara);
+      }
+      esperarCamara();
+
+      return () => {
+        cancelado = true;
+        montadoRef.current = false;
+        if (rafRef.current) cancelAnimationFrame(rafRef.current);
+        conexionRef.current?.cerrar();
+        conexionRef.current = null;
+      };
+    }
+
+    async function preparar() {
+      try {
+        const motor = await crearMotorEstatica(sena);
+        if (cancelado) { motor.destruir?.(); return; }
+        motorRef.current = motor;
+        await iniciarLandmarker();
+        if (!montadoRef.current || cancelado) return;
+        setEstado("listo");
+        bucle();
+      } catch (err) {
+        console.error("[usePracticaSena] no se pudo iniciar:", err);
+        if (montadoRef.current) setEstado("error");
+      }
+    }
+
+    function bucle() {
+      const video = videoRef.current?.video;
+      if (video && video.readyState >= 2 && motorRef.current) {
+        const res = motorRef.current.procesarFrame(video, performance.now());
+        if (res) {
+          // Siempre actualizar landmarks (visualización continua)
+          landmarksRef.current = {
+            manos: res.manos ?? null,
+            rostro: res.rostro ?? null,
+            videoW: video.videoWidth,
+            videoH: video.videoHeight,
+          };
+
+          // Scoring solo durante la ventana de grabación (sin mostrar % en vivo)
+          if (faseRef.current === "grabando") {
+            const v = Math.max(0, Math.min(100, res.porcentaje));
+            if (v > mejorRef.current) mejorRef.current = v;
+            const elapsed = performance.now() - inicioRef.current;
+            setProgresoGrabacion(Math.min(1, elapsed / MS_GRABACION_ESTATICA));
+          }
+        }
+      }
+      rafRef.current = requestAnimationFrame(bucle);
+    }
+
+    preparar();
+
+    return () => {
+      cancelado = true;
+      montadoRef.current = false;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      motorRef.current?.destruir?.();
+      motorRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sena.id, activo]);
+
+  useEffect(() => () => { detenerLandmarker(); }, []);
+
+  // ── Acciones ──────────────────────────────────────────────────────────────
+
+  const iniciar = useCallback(() => {
+    if (faseRef.current !== "esperando") return;
+    faseRef.current = "contando";
+    setFase("contando");
+    setCuenta(3);
+    setMensaje(null);
+
+    let c = 3;
+    const iv = setInterval(() => {
+      c -= 1;
+      setCuenta(c);
+      if (c <= 0) {
+        clearInterval(iv);
+        mejorRef.current = 0;
+        inicioRef.current = performance.now();
+        faseRef.current = "grabando";
+        setFase("grabando");
+        setPorcentaje(0);
+        setProgresoGrabacion(0);
+
+        if (esDinamica) {
+          conexionRef.current?.iniciarGrabacion(sena.id, videoRef, {
+            onProgreso: (progreso) => {
+              if (!montadoRef.current) return;
+              setProgresoGrabacion(progreso);
+            },
+            onResultado: (score, texto) => {
+              if (!montadoRef.current) return;
+              const valor = score ?? 0;
+              faseRef.current = "resultado";
+              setResultado(valor);
+              setAprobado(valor >= UMBRAL_APROBACION_PRACTICA);
+              // Si servidor.py rechazó la grabación (sin score), mostramos el motivo.
+              setMensaje(score == null && texto ? texto : null);
+              setFase("resultado");
+            },
+            onError: () => {
+              if (!montadoRef.current) return;
+              faseRef.current = "resultado";
+              setResultado(0);
+              setAprobado(false);
+              setMensaje("No se pudo conectar con servidor.py. Intenta de nuevo.");
+              setFase("resultado");
+            },
+          });
+        } else {
+          setTimeout(() => {
+            if (!montadoRef.current) return;
+            const mejor = mejorRef.current;
+            faseRef.current = "resultado";
+            setResultado(mejor);
+            setAprobado(mejor >= UMBRAL_APROBACION_PRACTICA);
+            setFase("resultado");
+          }, MS_GRABACION_ESTATICA);
+        }
+      }
+    }, 1000);
+  }, [esDinamica, sena.id, videoRef]);
+
+  const reintentar = useCallback(() => {
+    motorRef.current?.resetear?.();
+    faseRef.current = "esperando";
+    setFase("esperando");
+    setPorcentaje(0);
+    setResultado(0);
+    setAprobado(false);
+    setProgresoGrabacion(0);
+    setMensaje(null);
+    mejorRef.current = 0;
+  }, []);
+
+  return {
+    estado, fase, cuenta,
+    porcentaje, resultado, progresoGrabacion,
+    aprobado, mensaje, landmarksRef,
+    iniciar, reintentar,
+  };
+}

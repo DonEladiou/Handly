@@ -1,0 +1,36 @@
+{
+  "manos": {
+    "bueno": null,
+    "nuevo": {
+      "accuracy": null,
+      "fecha": "2026-06-08T23:22:42",
+      "clases": [
+        "falso_o",
+        "letra_a",
+        "letra_b",
+        "letra_c",
+        "letra_d",
+        "letra_e",
+        "letra_i",
+        "letra_o",
+        "letra_u"
+      ]
+    },
+    "historial": []
+  },
+  "rostro": {
+    "bueno": null,
+    "nuevo": {
+      "accuracy": null,
+      "fecha": "2026-06-08T23:28:21",
+      "clases": [
+        "alegre",
+        "enojado",
+        "normal",
+        "sorprendido",
+        "triste"
+      ]
+    },
+    "historial": []
+  }
+}

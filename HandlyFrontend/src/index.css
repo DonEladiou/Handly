@@ -1,0 +1,104 @@
+:root {
+  --azul-profundo: #1800ad;
+  --purpura: #814bfc;
+  --purpura-suave: rgba(129, 75, 252, 0.6);
+  --cian: #38b7ff;
+  --cian-suave: #38b7ffb3;
+  --fondo-camara: #3b00c9;
+  --crema: #faf8ef;
+  --gris-puntos: #cec6c6;
+  --gris-texto: #565656;
+  --gris-oscuro: #3d3d3d;
+  --blanco: #ffffff;
+
+  --radio-panel: 32px;
+  --radio-seccion: 24px;
+  --radio-pill: 50px;
+
+  --sombra-panel: 0 8px 10px rgba(0, 0, 0, 0.25);
+  --sombra-boton: 0 8px 10px rgba(129, 75, 252, 0.3);
+
+  --fuente: "Poppins", "Ubuntu", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--crema);
+  background-image: radial-gradient(var(--gris-puntos) 1.5px, transparent 1.5px);
+  background-size: 38px 38px;
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--fuente);
+  color: var(--gris-oscuro);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button {
+  font-family: var(--fuente);
+  cursor: pointer;
+  border: none;
+}
+
+.layout-pantalla-completa {
+  width: 100vw;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.boton-primario {
+  background-color: var(--purpura);
+  color: var(--blanco);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 16px 36px;
+  border-radius: var(--radio-pill);
+  box-shadow: var(--sombra-boton);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.boton-primario:hover {
+  background-color: #ece7fb;
+  color: var(--purpura);
+}
+
+.boton-primario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.boton-secundario {
+  background-color: transparent;
+  color: var(--purpura);
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 14px 32px;
+  border-radius: var(--radio-pill);
+  border: 2px solid var(--purpura);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.boton-secundario:hover {
+  background-color: var(--purpura);
+  color: var(--blanco);
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--purpura);
+  color: var(--blanco);
+  padding: 8px 18px;
+  border-radius: var(--radio-pill);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}

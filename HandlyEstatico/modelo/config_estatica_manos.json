@@ -1,0 +1,19 @@
+{
+  "tipo": "estatica",
+  "modalidad": "manos",
+  "clases": [
+    "falso_o",
+    "letra_a",
+    "letra_b",
+    "letra_c",
+    "letra_d",
+    "letra_e",
+    "letra_i",
+    "letra_o",
+    "letra_u"
+  ],
+  "hand_weight": 5.0,
+  "feature_size": 1530,
+  "face_end": 1404,
+  "sequence_length": 30
+}

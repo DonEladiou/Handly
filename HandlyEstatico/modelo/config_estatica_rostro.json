@@ -1,0 +1,15 @@
+{
+  "tipo": "estatica",
+  "modalidad": "rostro",
+  "clases": [
+    "alegre",
+    "enojado",
+    "normal",
+    "sorprendido",
+    "triste"
+  ],
+  "hand_weight": 5.0,
+  "feature_size": 1530,
+  "face_end": 1404,
+  "sequence_length": 30
+}
