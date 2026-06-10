@@ -18,7 +18,8 @@ class WebcamManager(object):
         self.sign_detected = ""
 
     def update(
-        self, frame: np.ndarray, results, sign_detected: str, is_recording: bool
+        self, frame: np.ndarray, results, sign_detected: str, is_recording: bool,
+        sign_scores: dict = None,
     ):
         self.sign_detected = sign_detected
 
@@ -42,6 +43,8 @@ class WebcamManager(object):
 
         # Update the frame
         cv2.circle(frame, (30, 30), 20, color, -1)
+        if sign_scores:
+            frame = self._draw_scoreboard(frame, sign_scores)
         cv2.imshow("OpenCV Feed", frame)
 
     def draw_text(
@@ -71,6 +74,37 @@ class WebcamManager(object):
             (118, 62, 37),
             font_thickness,
         )
+        return frame
+
+    @staticmethod
+    def _draw_scoreboard(frame: np.ndarray, sign_scores: dict) -> np.ndarray:
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        scale = 0.45
+        thickness = 1
+        line_h = 17
+        pad = 5
+
+        lines = [
+            f"{name}: {score}%" if score is not None else f"{name}: --"
+            for name, score in sign_scores.items()
+        ]
+
+        max_w = max(cv2.getTextSize(l, font, scale, thickness)[0][0] for l in lines)
+        box_w = max_w + pad * 2
+        box_h = line_h * len(lines) + pad * 2
+
+        h, w = frame.shape[:2]
+        x1, y1 = w - box_w - 8, 8
+        x2, y2 = w - 8, y1 + box_h
+
+        sub = frame[y1:y2, x1:x2]
+        dark = np.zeros_like(sub)
+        frame[y1:y2, x1:x2] = cv2.addWeighted(sub, 0.35, dark, 0.65, 0)
+
+        for i, line in enumerate(lines):
+            y = y1 + pad + line_h * i + line_h - 3
+            cv2.putText(frame, line, (x1 + pad, y), font, scale, (180, 230, 180), thickness)
+
         return frame
 
     @staticmethod
