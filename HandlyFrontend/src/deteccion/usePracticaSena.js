@@ -33,6 +33,8 @@ export function usePracticaSena(sena, videoRef, activo) {
   const [progresoGrabacion, setProgresoGrabacion] = useState(0); // 0..1
   const [mensaje, setMensaje] = useState(null); // motivo de rechazo de servidor.py, si aplica
   const [avisoExpresion, setAvisoExpresion] = useState(null); // expresión incorrecta detectada (módulo Expresiones)
+  const [rostroDetectado, setRostroDetectado] = useState(true); // módulo Expresiones: ¿hay rostro en cámara?
+  const [rostroFaltante, setRostroFaltante] = useState(false); // módulo Expresiones: ¿faltó el rostro durante la grabación?
 
   const motorRef = useRef(null);
   const conexionRef = useRef(null);
@@ -47,6 +49,7 @@ export function usePracticaSena(sena, videoRef, activo) {
   const clasesRef = useRef(null);
   const indiceObjetivoRef = useRef(-1);
   const inicioRef = useRef(0);
+  const rostroFaltanteRef = useRef(false);
 
   const esDinamica = sena.tipo === TIPO.DINAMICA;
 
@@ -62,6 +65,9 @@ export function usePracticaSena(sena, videoRef, activo) {
     setProgresoGrabacion(0);
     setMensaje(null);
     setAvisoExpresion(null);
+    setRostroDetectado(true);
+    setRostroFaltante(false);
+    rostroFaltanteRef.current = false;
     mejorRef.current = 0;
     mejorPorClaseRef.current = null;
 
@@ -145,6 +151,15 @@ export function usePracticaSena(sena, videoRef, activo) {
             videoH: video.videoHeight,
           };
 
+          // Módulo Expresiones: avisar en vivo si no hay rostro en cámara.
+          if (sena.modalidad === MODALIDAD.ROSTRO) {
+            const detectado = (res.rostro?.faceLandmarks?.length ?? 0) > 0;
+            setRostroDetectado(detectado);
+            if (faseRef.current === "grabando" && !detectado) {
+              rostroFaltanteRef.current = true;
+            }
+          }
+
           // Scoring solo durante la ventana de grabación (sin mostrar % en vivo)
           if (faseRef.current === "grabando") {
             const v = Math.max(0, Math.min(100, res.porcentaje));
@@ -195,6 +210,7 @@ export function usePracticaSena(sena, videoRef, activo) {
         mejorRef.current = 0;
         if (mejorPorClaseRef.current) mejorPorClaseRef.current.fill(0);
         setAvisoExpresion(null);
+        rostroFaltanteRef.current = false;
         inicioRef.current = performance.now();
         faseRef.current = "grabando";
         setFase("grabando");
@@ -234,6 +250,7 @@ export function usePracticaSena(sena, videoRef, activo) {
             faseRef.current = "resultado";
             setResultado(mejor);
             setAprobado(aprob);
+            setRostroFaltante(sena.modalidad === MODALIDAD.ROSTRO && rostroFaltanteRef.current);
 
             // Módulo Expresiones: si no se alcanzó el umbral, indicar qué otra
             // expresión detectó el modelo con mayor confianza.
@@ -273,6 +290,8 @@ export function usePracticaSena(sena, videoRef, activo) {
     setProgresoGrabacion(0);
     setMensaje(null);
     setAvisoExpresion(null);
+    setRostroFaltante(false);
+    rostroFaltanteRef.current = false;
     mejorRef.current = 0;
     if (mejorPorClaseRef.current) mejorPorClaseRef.current.fill(0);
   }, []);
@@ -280,7 +299,7 @@ export function usePracticaSena(sena, videoRef, activo) {
   return {
     estado, fase, cuenta,
     porcentaje, resultado, progresoGrabacion,
-    aprobado, mensaje, avisoExpresion, landmarksRef,
+    aprobado, mensaje, avisoExpresion, rostroDetectado, rostroFaltante, landmarksRef,
     iniciar, reintentar,
   };
 }

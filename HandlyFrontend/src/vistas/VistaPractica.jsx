@@ -3,6 +3,7 @@ import CuadroCamara from "../componentes/CuadroCamara";
 import CuadroReferencia from "../componentes/CuadroReferencia";
 import BarraProgreso from "../componentes/BarraProgreso";
 import { usePracticaSena } from "../deteccion/usePracticaSena";
+import { MODALIDAD } from "../data/modulos";
 
 const estiloContenido = {
   flex: 1,
@@ -38,9 +39,14 @@ export default function VistaPractica({ sena, onVolver }) {
   const {
     estado, fase, cuenta,
     porcentaje, resultado, progresoGrabacion,
-    aprobado, mensaje, avisoExpresion, landmarksRef,
+    aprobado, mensaje, avisoExpresion, rostroDetectado, rostroFaltante, landmarksRef,
     iniciar, reintentar,
   } = usePracticaSena(sena, webcamRef, true);
+
+  const avisarSinRostro =
+    sena.modalidad === MODALIDAD.ROSTRO &&
+    !rostroDetectado &&
+    (fase === "contando" || fase === "grabando");
 
   const estadoCamara =
     estado === "cargando" || estado === "sin-camara" || estado === "error"
@@ -86,6 +92,13 @@ export default function VistaPractica({ sena, onVolver }) {
           </div>
         )}
 
+        {/* ── Aviso: rostro no detectado en cámara (módulo Expresiones) ── */}
+        {estado === "listo" && avisarSinRostro && (
+          <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "8px 0 0" }}>
+            No se detectó el rostro en cámara
+          </p>
+        )}
+
         {/* ── Grabando: solo barra de tiempo, sin porcentaje en vivo ── */}
         {estado === "listo" && fase === "grabando" && (
           <div style={{ maxWidth: 640, margin: "0 auto" }}>
@@ -118,6 +131,11 @@ export default function VistaPractica({ sena, onVolver }) {
               aprobado={aprobado}
               mensaje={mensaje ?? "Mejor coincidencia lograda"}
             />
+            {rostroFaltante && (
+              <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "12px 0 0" }}>
+                No se detectó el rostro en cámara
+              </p>
+            )}
             {avisoExpresion && (
               <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "12px 0 0" }}>
                 {avisoExpresion}
