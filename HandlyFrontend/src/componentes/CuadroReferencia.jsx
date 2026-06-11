@@ -135,11 +135,8 @@ export default function CuadroReferencia({ sena }) {
           <div style={estiloPlaceholder}>
             <span style={{ fontSize: "2rem" }}>{sena.esImagen ? "🖼️" : "🎬"}</span>
             <strong>
-              {sena.esImagen ? "Imagen" : "Video"} de referencia no disponible todavía
+              {sena.esImagen ? "Imagen" : "Video"} de referencia no disponible
             </strong>
-            <span style={{ fontSize: "0.85rem", color: "var(--gris-texto)" }}>
-              Agrega <code>{sena.media}</code> en <code>web/public</code> para mostrarlo aquí.
-            </span>
           </div>
         )}
       </div>
