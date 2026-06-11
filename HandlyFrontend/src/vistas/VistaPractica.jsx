@@ -2,7 +2,7 @@ import { useRef } from "react";
 import CuadroCamara from "../componentes/CuadroCamara";
 import CuadroReferencia from "../componentes/CuadroReferencia";
 import BarraProgreso from "../componentes/BarraProgreso";
-import { usePracticaSena } from "../deteccion/usePracticaSena";
+import { usePracticaSena, UMBRAL_APROBACION_PRACTICA } from "../deteccion/usePracticaSena";
 import { MODALIDAD } from "../data/modulos";
 
 const estiloContenido = {
@@ -18,6 +18,20 @@ const estiloContenido = {
 const estiloZonaAccion = {
   flexShrink: 0,
   padding: "0 30px 28px",
+};
+
+// Caja de feedback negativo (seña incorrecta, rostro no detectado, etc.) —
+// mismo estilo que la caja verde de "aprobado" en BarraProgreso, pero en rojo.
+const estiloAvisoNegativo = {
+  textAlign: "center",
+  color: "#d32f2f",
+  fontWeight: 700,
+  background: "rgba(211, 47, 47, 0.12)",
+  borderRadius: "var(--radio-seccion)",
+  padding: "12px 18px",
+  width: "fit-content",
+  maxWidth: "100%",
+  margin: "12px auto 0",
 };
 
 const MENSAJES_ESTADO = {
@@ -94,9 +108,9 @@ export default function VistaPractica({ sena, onVolver }) {
 
         {/* ── Aviso: rostro no detectado en cámara (módulo Expresiones) ── */}
         {estado === "listo" && avisarSinRostro && (
-          <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "8px 0 0" }}>
+          <div style={{ ...estiloAvisoNegativo, maxWidth: 640, margin: "8px auto 0" }}>
             No se detectó el rostro en cámara
-          </p>
+          </div>
         )}
 
         {/* ── Grabando: solo barra de tiempo, sin porcentaje en vivo ── */}
@@ -132,14 +146,19 @@ export default function VistaPractica({ sena, onVolver }) {
               mensaje={mensaje ?? "Mejor coincidencia lograda"}
             />
             {rostroFaltante && (
-              <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "12px 0 0" }}>
+              <div style={estiloAvisoNegativo}>
                 No se detectó el rostro en cámara
-              </p>
+              </div>
             )}
-            {avisoExpresion && (
-              <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "12px 0 0" }}>
+            {!rostroFaltante && avisoExpresion && (
+              <div style={estiloAvisoNegativo}>
                 {avisoExpresion}
-              </p>
+              </div>
+            )}
+            {!aprobado && sena.modalidad !== MODALIDAD.ROSTRO && (
+              <div style={estiloAvisoNegativo}>
+                Seña incorrecta, coincidencia ≤ {UMBRAL_APROBACION_PRACTICA}%
+              </div>
             )}
             <div
               style={{

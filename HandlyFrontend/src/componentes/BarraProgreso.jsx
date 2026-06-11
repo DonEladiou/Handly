@@ -54,7 +54,7 @@ export default function BarraProgreso({ porcentaje, aprobado, mensaje }) {
         <div
           style={{
             marginTop: 4,
-            background: "#e6f9ef",
+            background: "rgba(31, 143, 85, 0.12)",
             color: "#1f8f55",
             fontWeight: 700,
             borderRadius: "var(--radio-seccion)",
