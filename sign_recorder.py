@@ -16,6 +16,17 @@ NO_HANDS_DETECTED = "Manos no detectadas"
 NO_MOVEMENT_DETECTED = "Sin movimiento detectado"
 SIGN_NOT_RECOGNIZED = "Seña no reconocida"
 
+# Señas de referencia "malas" (ej. "gracias 2 mala 2", "gracias 2 mala 3"): variantes
+# que representan errores comunes de una seña real ("gracias 2"). Si el intento
+# se parece mucho a alguna de estas variantes (su propio score >= este umbral),
+# se penaliza el score de la seña real correspondiente — y solo el de esa seña.
+MALA_VARIANT_SCORE_THRESHOLD = 50
+MALA_VARIANT_PENALTY = 20
+
+# "chao" suele calificar más bajo de lo esperado, así que su score final
+# siempre recibe un bono fijo (con tope de 100%).
+CHAO_SCORE_BONUS = 15
+
 
 class SignRecorder(object):
     def __init__(self, reference_signs: pd.DataFrame, seq_len=50, reference_baselines=None):
@@ -159,7 +170,35 @@ class SignRecorder(object):
             else:
                 competition = (d_best / d) ** 2.0 if d > 0 else 1.0
                 scores[name] = max(0, round(absolute * competition * clarity))
+
+        self._penalize_mala_variants(scores)
+
+        if scores.get("chao") is not None:
+            scores["chao"] = min(100, scores["chao"] + CHAO_SCORE_BONUS)
+
         return dict(sorted(scores.items(), key=lambda x: (x[1] is None, -(x[1] or 0))))
+
+    @staticmethod
+    def _penalize_mala_variants(scores: dict) -> None:
+        """
+        For every reference sign "<name>", look for "bad" variants named
+        "<name> mala ..." (e.g. "gracias 2 mala 2"). If the recording scored
+        high on any of those variants, it likely means the user performed the
+        common mistake rather than the real sign, so its score gets a flat
+        penalty — without affecting any other sign's score.
+        """
+        originales = dict(scores)
+        for name, score in originales.items():
+            if score is None:
+                continue
+            parecido_a_mala = any(
+                otro_score is not None
+                and otro_score >= MALA_VARIANT_SCORE_THRESHOLD
+                and otro_nombre.startswith(f"{name} mala")
+                for otro_nombre, otro_score in originales.items()
+            )
+            if parecido_a_mala:
+                scores[name] = max(0, score - MALA_VARIANT_PENALTY)
 
     def _describe_prediction(self, batch_size=5, vote_threshold=0.5) -> str:
         """
