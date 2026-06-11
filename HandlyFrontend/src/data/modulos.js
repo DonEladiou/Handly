@@ -68,7 +68,7 @@ export const MODULOS = [
   {
     id: "expresiones",
     titulo: "Expresiones",
-    descripcion: "Practica expresiones faciales que forman parte del lenguaje de señas.",
+    descripcion: "Practica expresiones faciales que forman parte de la lengua de señas.",
     disponible: true,
     senas: ["alegre", "triste", "enojado", "sorprendido"].map((id) =>
       sena(id, TIPO.ESTATICA, MODALIDAD.ROSTRO)
@@ -77,7 +77,7 @@ export const MODULOS = [
   {
     id: "palabras",
     titulo: "Palabras",
-    descripcion: "Practica señas dinámicas de manos comparando tu movimiento con la seña de oro.",
+    descripcion: "Practica señas dinámicas de manos comparando tu movimiento con la seña",
     disponible: true,
     senas: ["hola", "chao", "gracias", "cachai"].map((id) =>
       sena(id, TIPO.DINAMICA, MODALIDAD.MANOS)
