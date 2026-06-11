@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TIPO } from "../data/modulos";
 import { crearMotorEstatica } from "./motorEstatica";
-import { iniciarLandmarker, detenerLandmarker } from "./landmarks";
+import { iniciarLandmarker, detenerLandmarker, detectarFrame } from "./landmarks";
 import { crearConexionPractica } from "./conexionServidor";
 
 export const UMBRAL_APROBACION_PRACTICA = 60;
@@ -15,8 +15,10 @@ const MS_GRABACION_ESTATICA = 2000;
  *
  * Señas DINÁMICAS (módulo Palabras): el scoring lo hace servidor.py vía
  * WebSocket (SignRecorder, seq_len=50, tolerancia=2.5 — misma fidelidad que
- * practicar.py). Aquí solo se espera a que la cámara esté lista, se cuenta
- * 3-2-1 y se delega la grabación/evaluación a conexionServidor.
+ * practicar.py). En paralelo se usa el HandLandmarker local solo para dibujar
+ * el trackeo de manos en pantalla (igual que Letras/Expresiones); se espera
+ * a que la cámara esté lista, se cuenta 3-2-1 y se delega la
+ * grabación/evaluación a conexionServidor.
  *
  * Señas ESTÁTICAS (Letras/Expresiones): usan el motor TF.js local
  * (crearMotorEstatica), sin cambios respecto a su implementación previa.
@@ -64,19 +66,38 @@ export function usePracticaSena(sena, videoRef, activo) {
     if (esDinamica) {
       conexionRef.current = crearConexionPractica();
 
-      // Solo esperamos a que la cámara entregue frames: el scoring corre
-      // del lado de servidor.py, no hay landmarker local que cargar.
+      // El scoring corre del lado de servidor.py (sin cambios). Para mostrar
+      // el trackeo de manos en pantalla (igual que Letras/Expresiones) usamos
+      // el HandLandmarker local solo con fines visuales.
+      function bucleVisual() {
+        const video = videoRef.current?.video;
+        if (video && video.readyState >= 2) {
+          const { resultadosManos } = detectarFrame(video, performance.now());
+          landmarksRef.current = {
+            manos: resultadosManos,
+            rostro: null,
+            videoW: video.videoWidth,
+            videoH: video.videoHeight,
+          };
+        }
+        rafRef.current = requestAnimationFrame(bucleVisual);
+      }
+
       function esperarCamara() {
         if (cancelado) return;
         const video = videoRef.current?.video;
         if (video && video.readyState >= 2) {
           if (!montadoRef.current) return;
           setEstado("listo");
+          bucleVisual();
           return;
         }
         rafRef.current = requestAnimationFrame(esperarCamara);
       }
-      esperarCamara();
+
+      iniciarLandmarker()
+        .catch((err) => console.error("[usePracticaSena] no se pudo iniciar landmarker:", err))
+        .finally(() => esperarCamara());
 
       return () => {
         cancelado = true;
