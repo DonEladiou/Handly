@@ -38,7 +38,7 @@ export default function VistaPractica({ sena, onVolver }) {
   const {
     estado, fase, cuenta,
     porcentaje, resultado, progresoGrabacion,
-    aprobado, mensaje, landmarksRef,
+    aprobado, mensaje, avisoExpresion, landmarksRef,
     iniciar, reintentar,
   } = usePracticaSena(sena, webcamRef, true);
 
@@ -118,6 +118,11 @@ export default function VistaPractica({ sena, onVolver }) {
               aprobado={aprobado}
               mensaje={mensaje ?? "Mejor coincidencia lograda"}
             />
+            {avisoExpresion && (
+              <p style={{ textAlign: "center", color: "#d32f2f", fontWeight: 700, margin: "12px 0 0" }}>
+                {avisoExpresion}
+              </p>
+            )}
             <div
               style={{
                 display: "flex",

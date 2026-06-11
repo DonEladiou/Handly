@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TIPO } from "../data/modulos";
+import { TIPO, MODALIDAD, nombreLegible } from "../data/modulos";
 import { crearMotorEstatica } from "./motorEstatica";
 import { iniciarLandmarker, detenerLandmarker, detectarFrame } from "./landmarks";
 import { crearConexionPractica } from "./conexionServidor";
@@ -32,6 +32,7 @@ export function usePracticaSena(sena, videoRef, activo) {
   const [aprobado, setAprobado] = useState(false);
   const [progresoGrabacion, setProgresoGrabacion] = useState(0); // 0..1
   const [mensaje, setMensaje] = useState(null); // motivo de rechazo de servidor.py, si aplica
+  const [avisoExpresion, setAvisoExpresion] = useState(null); // expresión incorrecta detectada (módulo Expresiones)
 
   const motorRef = useRef(null);
   const conexionRef = useRef(null);
@@ -42,6 +43,9 @@ export function usePracticaSena(sena, videoRef, activo) {
   // Refs de flujo (no disparan re-render)
   const faseRef = useRef("esperando");
   const mejorRef = useRef(0);
+  const mejorPorClaseRef = useRef(null);
+  const clasesRef = useRef(null);
+  const indiceObjetivoRef = useRef(-1);
   const inicioRef = useRef(0);
 
   const esDinamica = sena.tipo === TIPO.DINAMICA;
@@ -57,7 +61,9 @@ export function usePracticaSena(sena, videoRef, activo) {
     setAprobado(false);
     setProgresoGrabacion(0);
     setMensaje(null);
+    setAvisoExpresion(null);
     mejorRef.current = 0;
+    mejorPorClaseRef.current = null;
 
     if (!activo) return undefined;
 
@@ -113,6 +119,9 @@ export function usePracticaSena(sena, videoRef, activo) {
         const motor = await crearMotorEstatica(sena);
         if (cancelado) { motor.destruir?.(); return; }
         motorRef.current = motor;
+        clasesRef.current = motor.clases;
+        indiceObjetivoRef.current = motor.indiceObjetivo;
+        mejorPorClaseRef.current = motor.clases.map(() => 0);
         await iniciarLandmarker();
         if (!montadoRef.current || cancelado) return;
         setEstado("listo");
@@ -140,6 +149,12 @@ export function usePracticaSena(sena, videoRef, activo) {
           if (faseRef.current === "grabando") {
             const v = Math.max(0, Math.min(100, res.porcentaje));
             if (v > mejorRef.current) mejorRef.current = v;
+            if (res.porcentajesPorClase && mejorPorClaseRef.current) {
+              res.porcentajesPorClase.forEach((p, i) => {
+                const pv = Math.max(0, Math.min(100, p));
+                if (pv > mejorPorClaseRef.current[i]) mejorPorClaseRef.current[i] = pv;
+              });
+            }
             const elapsed = performance.now() - inicioRef.current;
             setProgresoGrabacion(Math.min(1, elapsed / MS_GRABACION_ESTATICA));
           }
@@ -178,6 +193,8 @@ export function usePracticaSena(sena, videoRef, activo) {
       if (c <= 0) {
         clearInterval(iv);
         mejorRef.current = 0;
+        if (mejorPorClaseRef.current) mejorPorClaseRef.current.fill(0);
+        setAvisoExpresion(null);
         inicioRef.current = performance.now();
         faseRef.current = "grabando";
         setFase("grabando");
@@ -213,15 +230,38 @@ export function usePracticaSena(sena, videoRef, activo) {
           setTimeout(() => {
             if (!montadoRef.current) return;
             const mejor = mejorRef.current;
+            const aprob = mejor >= UMBRAL_APROBACION_PRACTICA;
             faseRef.current = "resultado";
             setResultado(mejor);
-            setAprobado(mejor >= UMBRAL_APROBACION_PRACTICA);
+            setAprobado(aprob);
+
+            // Módulo Expresiones: si no se alcanzó el umbral, indicar qué otra
+            // expresión detectó el modelo con mayor confianza.
+            if (!aprob && sena.modalidad === MODALIDAD.ROSTRO && mejorPorClaseRef.current) {
+              let iMax = -1;
+              mejorPorClaseRef.current.forEach((p, i) => {
+                if (i === indiceObjetivoRef.current) return;
+                if (iMax === -1 || p > mejorPorClaseRef.current[iMax]) iMax = i;
+              });
+              if (iMax !== -1 && mejorPorClaseRef.current[iMax] > 0) {
+                const nombreDetectada = nombreLegible(clasesRef.current[iMax]);
+                const pct = Math.round(mejorPorClaseRef.current[iMax]);
+                setAvisoExpresion(
+                  `Expresión incorrecta, se está realizando esta expresión: ${nombreDetectada} (${pct}%)`
+                );
+              } else {
+                setAvisoExpresion(null);
+              }
+            } else {
+              setAvisoExpresion(null);
+            }
+
             setFase("resultado");
           }, MS_GRABACION_ESTATICA);
         }
       }
     }, 1000);
-  }, [esDinamica, sena.id, videoRef]);
+  }, [esDinamica, sena.id, sena.modalidad, videoRef]);
 
   const reintentar = useCallback(() => {
     motorRef.current?.resetear?.();
@@ -232,13 +272,15 @@ export function usePracticaSena(sena, videoRef, activo) {
     setAprobado(false);
     setProgresoGrabacion(0);
     setMensaje(null);
+    setAvisoExpresion(null);
     mejorRef.current = 0;
+    if (mejorPorClaseRef.current) mejorPorClaseRef.current.fill(0);
   }, []);
 
   return {
     estado, fase, cuenta,
     porcentaje, resultado, progresoGrabacion,
-    aprobado, mensaje, landmarksRef,
+    aprobado, mensaje, avisoExpresion, landmarksRef,
     iniciar, reintentar,
   };
 }

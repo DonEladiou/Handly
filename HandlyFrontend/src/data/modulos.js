@@ -35,7 +35,7 @@ const descripciones = {
   hola: "Lleva la mano abierta desde la sien hacia afuera, similar a un saludo militar",
 };
 
-function nombreLegible(id) {
+export function nombreLegible(id) {
   return id
     .replace(/_/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());

@@ -36,7 +36,7 @@ export async function crearMotorEstatica(sena) {
     throw new Error(`La clase "${sena.id}" no existe en ${directorio}/clases.json`);
   }
 
-  const historial = [];
+  const historialPorClase = clases.map(() => []);
   let contadorFrames = 0;
 
   function procesarFrame(video, t) {
@@ -52,7 +52,6 @@ export async function crearMotorEstatica(sena) {
       sena.modalidad === "rostro" ? hayCara :
       hayManos && hayCara;
 
-    let confianza = 0;
     let probs = null;
     if (hayDeteccion) {
       const crudo = extraerLandmarks(resultadosManos, resultadosRostro);
@@ -64,12 +63,18 @@ export async function crearMotorEstatica(sena) {
         const entrada = base.tile([SEQUENCE_LENGTH, 1]).reshape([1, SEQUENCE_LENGTH, FEATURE_SIZE]);
         return modelo.predict(entrada).dataSync();
       });
-      confianza = probs[indiceObjetivo];
     }
 
-    historial.push(confianza);
-    if (historial.length > VENTANA_SUAVIZADO) historial.shift();
-    const promedio = historial.reduce((a, b) => a + b, 0) / historial.length;
+    // Suavizado por clase (misma ventana que antes, generalizada a todas las
+    // clases) para poder reportar no solo la confianza de la seña objetivo,
+    // sino también cuál otra expresión está detectando el modelo.
+    const porcentajesPorClase = clases.map((_, i) => {
+      const hist = historialPorClase[i];
+      hist.push(probs ? probs[i] : 0);
+      if (hist.length > VENTANA_SUAVIZADO) hist.shift();
+      const promedio = hist.reduce((a, b) => a + b, 0) / hist.length;
+      return promedio * 100;
+    });
 
     // [DEBUG TEMPORAL] cada ~30 frames: ¿se detectan manos/rostro?, ¿qué
     // confianza asigna el modelo a cada clase? — para diagnosticar si el
@@ -89,17 +94,22 @@ export async function crearMotorEstatica(sena) {
       );
     }
 
-    return { porcentaje: promedio * 100, manos: resultadosManos, rostro: resultadosRostro };
+    return {
+      porcentaje: porcentajesPorClase[indiceObjetivo],
+      porcentajesPorClase,
+      manos: resultadosManos,
+      rostro: resultadosRostro,
+    };
   }
 
   function resetear() {
-    historial.length = 0;
+    historialPorClase.forEach((h) => { h.length = 0; });
   }
 
   function destruir() {
     modelo.dispose();
-    historial.length = 0;
+    historialPorClase.forEach((h) => { h.length = 0; });
   }
 
-  return { procesarFrame, resetear, destruir };
+  return { procesarFrame, resetear, destruir, clases, indiceObjetivo };
 }
