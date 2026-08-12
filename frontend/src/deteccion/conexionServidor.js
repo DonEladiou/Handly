@@ -1,7 +1,7 @@
-// Cliente del WebSocket /ws de servidor.py: mismo protocolo de bucle cerrado
-// que static/index.html (se envía un frame, se espera la respuesta del
-// servidor antes de enviar el siguiente). El scoring lo hace SignRecorder en
-// Python con seq_len=50 y tolerancia=2.5 — misma fidelidad que practicar.py.
+// Cliente del WebSocket /ws de ml/dinamico/servidor.py (MVP temporal).
+// Mismo protocolo de bucle cerrado: se envía un frame y se espera la respuesta
+// antes del siguiente. El scoring lo hace SignRecorder en Python (seq_len=50,
+// tolerancia=2.5). Objetivo: migrar este scoring a frontend/src/deteccion/.
 
 const ANCHO_FRAME = 640;
 const ALTO_FRAME = 480;
@@ -13,8 +13,8 @@ let lienzoCtx = null;
 /**
  * Captura el frame ACTUAL del <video> de react-webcam sin aplicar el espejado
  * CSS de la vista previa — replica `ctx.drawImage(video, 0, 0, ...)` de
- * static/index.html, para que el frame que recibe servidor.py sea el mismo
- * (sin flip) que ve practicar.py/cv2.VideoCapture.
+ * la vista previa CSS, para que el frame que recibe servidor.py sea el mismo
+ * (sin flip) que ve practicar.py / cv2.VideoCapture.
  */
 function capturarFrame(videoEl) {
   if (!videoEl || videoEl.readyState < 2) return null;

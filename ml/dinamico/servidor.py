@@ -3,6 +3,13 @@ import os
 import pickle
 import sys
 
+# Este archivo vive en ml/dinamico/. El frontend compilado está en ../../frontend/dist.
+_DINAMICO_DIR = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(_DINAMICO_DIR, "..", ".."))
+if _DINAMICO_DIR not in sys.path:
+    sys.path.insert(0, _DINAMICO_DIR)
+os.chdir(_DINAMICO_DIR)
+
 import cv2
 import mediapipe
 import numpy as np
@@ -12,8 +19,9 @@ from fastapi.staticfiles import StaticFiles
 from sign_recorder import SignRecorder
 from utils.mediapipe_utils import mediapipe_detection
 
-CACHE_PATH = os.path.join("data", "cache.pkl")
-FRONTEND_DIST = os.path.join("HandlyFrontend", "dist")
+
+CACHE_PATH = os.path.join(_DINAMICO_DIR, "data", "cache.pkl")
+FRONTEND_DIST = os.path.join(_REPO_ROOT, "frontend", "dist")
 
 if not os.path.exists(CACHE_PATH):
     print(f"No se encontró '{CACHE_PATH}'. Corre primero: python preparar_dataset.py")
@@ -22,7 +30,7 @@ if not os.path.exists(CACHE_PATH):
 if not os.path.exists(FRONTEND_DIST):
     print(
         f"No se encontró '{FRONTEND_DIST}'. Corre primero: "
-        f"cd HandlyFrontend && npm install && npm run build"
+        f"cd frontend && npm install && npm run build"
     )
     sys.exit(1)
 
@@ -105,11 +113,14 @@ async def ws_endpoint(ws: WebSocket):
             pass
 
 
-# Build de HandlyFrontend (HashRouter, así que toda la navegación ocurre en el
-# fragmento "#" y el servidor solo necesita servir los archivos estáticos).
+# Build de frontend/ (HashRouter: la navegación ocurre en el fragmento "#").
+# Nota: este servidor es temporal para el MVP de señas dinámicas (WebSocket).
+# La arquitectura objetivo corre MediaPipe + scoring 100% en el navegador.
 app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
 
 
 if __name__ == "__main__":
     import uvicorn
+    # Ejecutar siempre desde ml/dinamico/ para que los imports relativos funcionen.
+    os.chdir(_DINAMICO_DIR)
     uvicorn.run("servidor:app", host="127.0.0.1", port=8000, reload=False)

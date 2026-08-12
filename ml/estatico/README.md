@@ -1,10 +1,9 @@
-# Handly Estático — Reconocimiento de Señas Estáticas (LSCh)
+# ml/estatico — Reconocimiento de Señas Estáticas (LSCh)
 
-Versión recortada de Handly que contiene **únicamente el pipeline de señas
-estáticas**: letras del alfabeto (manos) y expresiones faciales (rostro).
-No incluye señas dinámicas, plantillas DTW, ni la app web — solo los
-scripts de Python, el dataset y los modelos entrenados para poder grabar,
-entrenar y testear señas estáticas igual que en el proyecto original.
+Pipeline de **señas estáticas**: letras del alfabeto (manos) y expresiones
+faciales (rostro). No incluye señas dinámicas ni la app web — solo scripts
+Python, dataset y modelos para grabar, entrenar y testear. Los artefactos
+para producción se exportan a `frontend/public/tfjs_model*`.
 
 Detección en tiempo real con un modelo **LSTM entrenado con MediaPipe**
 sobre landmarks de manos y rostro.
@@ -143,7 +142,7 @@ python guardar_semilla.py
 ## Estructura del Proyecto
 
 ```
-HandlyEstatico/
+ml/estatico/
 ├── README.md
 ├── requirements.txt
 ├── .python-version
@@ -171,6 +170,12 @@ HandlyEstatico/
 └── semillas/                      # Versiones guardadas de modelos
     └── registro.json
 ```
+
+Los modelos listos para la app web se exportan a TensorFlow.js en:
+
+- `frontend/public/tfjs_model/`
+- `frontend/public/tfjs_model_rostro/`
+
 
 ---
 
