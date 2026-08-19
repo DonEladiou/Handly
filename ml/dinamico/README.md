@@ -1,11 +1,10 @@
 # ml/dinamico — Señas dinámicas (offline + servidor temporal)
 
-Pipeline de **palabras con movimiento** (hola, gracias, cachai, …) basado en
-DTW sobre landmarks de MediaPipe Holistic.
+Arquitectura de la app y catálogo: [README de la raíz](../../README.md).
 
-> **Arquitectura objetivo:** la inferencia debe vivir 100% en el navegador.
-> Este módulo es tooling de dataset + un servidor FastAPI **temporal** del MVP
-> mientras `frontend/src/deteccion/` completa el scoring dinámico en cliente.
+Pipeline **offline** de palabras con movimiento (DTW). **No es el backend de producto** (eso es Supabase). Incluye un servidor Python temporal solo para el WebSocket de scoring de Palabras mientras el cliente termina la migración DTW.
+
+> Objetivo: inferencia 100% en el navegador (`frontend/src/deteccion/`).
 
 ## Requisitos
 
@@ -44,7 +43,7 @@ python servidor.py
 
 ```
 ml/dinamico/
-├── servidor.py          FastAPI: sirve frontend/dist + WS /ws (MVP temporal)
+├── servidor.py          Python temporal: sirve frontend/dist + WS /ws (palabras)
 ├── practicar.py         Práctica por terminal/OpenCV
 ├── capturar_sena.py     Graba videos en data/videos/
 ├── preparar_dataset.py  Genera data/cache.pkl

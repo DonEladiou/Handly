@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Upbar from "../componentes/Upbar";
-import { obtenerModulo } from "../data/modulos";
+import Upbar from "../components/Upbar";
+import { useCatalogo } from "../hooks/useCatalogo";
 
 const estiloFinal = {
   flex: 1,
@@ -53,7 +53,33 @@ const estiloCuadro = {
 export default function VistaModulo() {
   const { moduloId } = useParams();
   const navigate = useNavigate();
+  const { estado, error, obtenerModulo } = useCatalogo();
   const modulo = obtenerModulo(moduloId);
+
+  if (estado === "cargando") {
+    return (
+      <div className="layout-pantalla-completa">
+        <Upbar titulo="Módulo" />
+        <div style={estiloFinal}>
+          <p>Cargando módulo…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (estado === "error") {
+    return (
+      <div className="layout-pantalla-completa">
+        <Upbar titulo="Módulo" />
+        <div style={estiloFinal}>
+          <p>No se pudo cargar el catálogo: {error}</p>
+          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+            Volver al menú principal
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!modulo) {
     return (

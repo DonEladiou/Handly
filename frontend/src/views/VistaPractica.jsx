@@ -1,7 +1,7 @@
 import { useRef } from "react";
-import CuadroCamara from "../componentes/CuadroCamara";
-import CuadroReferencia from "../componentes/CuadroReferencia";
-import BarraProgreso from "../componentes/BarraProgreso";
+import CuadroCamara from "../components/CuadroCamara";
+import CuadroReferencia from "../components/CuadroReferencia";
+import BarraProgreso from "../components/BarraProgreso";
 import { usePracticaSena, UMBRAL_APROBACION_PRACTICA } from "../deteccion/usePracticaSena";
 import { MODALIDAD } from "../data/modulos";
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MODULOS } from "../data/modulos";
+import { useCatalogo } from "../hooks/useCatalogo";
 
 const estiloHero = {
   textAlign: "center",
@@ -35,6 +35,8 @@ const estiloTarjeta = {
  * responsive — se reordenan en grid y se apilan en pantallas angostas.
  */
 export default function VistaMenu() {
+  const { modulos, estado, error } = useCatalogo();
+
   return (
     <div className="layout-pantalla-completa">
       <section style={estiloHero}>
@@ -47,8 +49,17 @@ export default function VistaMenu() {
         </p>
       </section>
 
+      {estado === "cargando" && (
+        <p style={{ textAlign: "center", color: "var(--gris-texto)" }}>Cargando módulos…</p>
+      )}
+      {estado === "error" && (
+        <p style={{ textAlign: "center", color: "var(--gris-texto)" }}>
+          No se pudo cargar el catálogo: {error}
+        </p>
+      )}
+
       <div style={estiloGrid}>
-        {MODULOS.map((modulo) => {
+        {modulos.map((modulo) => {
           if (!modulo.disponible) {
             return (
               <div key={modulo.id} style={{ ...estiloTarjeta, opacity: 0.55, cursor: "not-allowed" }}>

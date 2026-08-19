@@ -1,9 +1,8 @@
 # ml/estatico — Reconocimiento de Señas Estáticas (LSCh)
 
-Pipeline de **señas estáticas**: letras del alfabeto (manos) y expresiones
-faciales (rostro). No incluye señas dinámicas ni la app web — solo scripts
-Python, dataset y modelos para grabar, entrenar y testear. Los artefactos
-para producción se exportan a `frontend/public/tfjs_model*`.
+Arquitectura de la app, catálogo Supabase y cómo registrar lecciones: ver el [README de la raíz](../../README.md).
+
+Pipeline **offline** de **señas estáticas**: letras (manos) y expresiones (rostro). No es el backend de Handly. Los artefactos para la app se exportan a `frontend/public/tfjs_model*`.
 
 Detección en tiempo real con un modelo **LSTM entrenado con MediaPipe**
 sobre landmarks de manos y rostro.

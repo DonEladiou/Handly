@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import VistaMenu from "./vistas/VistaMenu";
-import VistaModulo from "./vistas/VistaModulo";
-import VistaSena from "./vistas/VistaSena";
+import VistaMenu from "./views/VistaMenu";
+import VistaModulo from "./views/VistaModulo";
+import VistaSena from "./views/VistaSena";
 
 function App() {
   return (

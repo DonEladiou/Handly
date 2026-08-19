@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
-import Upbar from "../componentes/Upbar";
+import Upbar from "../components/Upbar";
 import VistaPractica from "./VistaPractica";
-import { obtenerModulo } from "../data/modulos";
+import { useCatalogo } from "../hooks/useCatalogo";
 
 const estiloFinal = {
   flex: 1,
@@ -22,8 +22,34 @@ const estiloFinal = {
 export default function VistaSena() {
   const { moduloId, senaId } = useParams();
   const navigate = useNavigate();
+  const { estado, error, obtenerModulo } = useCatalogo();
   const modulo = obtenerModulo(moduloId);
   const sena = modulo?.senas.find((s) => s.id === senaId);
+
+  if (estado === "cargando") {
+    return (
+      <div className="layout-pantalla-completa">
+        <Upbar titulo="Seña" />
+        <div style={estiloFinal}>
+          <p>Cargando seña…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (estado === "error") {
+    return (
+      <div className="layout-pantalla-completa">
+        <Upbar titulo="Seña" />
+        <div style={estiloFinal}>
+          <p>No se pudo cargar el catálogo: {error}</p>
+          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+            Volver al menú principal
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!modulo || !modulo.disponible || !sena) {
     return (
