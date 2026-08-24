@@ -123,4 +123,4 @@ if __name__ == "__main__":
     import uvicorn
     # Ejecutar siempre desde ml/dinamico/ para que los imports relativos funcionen.
     os.chdir(_DINAMICO_DIR)
-    uvicorn.run("servidor:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("servidor:app", host="0.0.0.0", port=8000, reload=False)
