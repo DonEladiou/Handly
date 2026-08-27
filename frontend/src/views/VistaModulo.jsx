@@ -59,7 +59,7 @@ export default function VistaModulo() {
   if (estado === "cargando") {
     return (
       <div className="layout-pantalla-completa">
-        <Upbar titulo="Módulo" />
+        <Upbar titulo="Módulo" volverA="/practica" />
         <div style={estiloFinal}>
           <p>Cargando módulo…</p>
         </div>
@@ -70,10 +70,10 @@ export default function VistaModulo() {
   if (estado === "error") {
     return (
       <div className="layout-pantalla-completa">
-        <Upbar titulo="Módulo" />
+        <Upbar titulo="Módulo" volverA="/practica" />
         <div style={estiloFinal}>
           <p>No se pudo cargar el catálogo: {error}</p>
-          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+          <button type="button" className="boton-primario" onClick={() => navigate("/practica")}>
             Volver al menú principal
           </button>
         </div>
@@ -84,10 +84,10 @@ export default function VistaModulo() {
   if (!modulo) {
     return (
       <div className="layout-pantalla-completa">
-        <Upbar titulo="Módulo no encontrado" />
+        <Upbar titulo="Módulo no encontrado" volverA="/practica" />
         <div style={estiloFinal}>
           <p>No existe el módulo «{moduloId}».</p>
-          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+          <button type="button" className="boton-primario" onClick={() => navigate("/practica")}>
             Volver al menú principal
           </button>
         </div>
@@ -98,10 +98,10 @@ export default function VistaModulo() {
   if (!modulo.disponible) {
     return (
       <div className="layout-pantalla-completa">
-        <Upbar titulo={`Módulo · ${modulo.titulo}`} />
+        <Upbar titulo={`Módulo · ${modulo.titulo}`} volverA="/practica" />
         <div style={estiloFinal}>
           <p>Este módulo todavía no está disponible para practicar.</p>
-          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+          <button type="button" className="boton-primario" onClick={() => navigate("/practica")}>
             Volver al menú principal
           </button>
         </div>
@@ -111,7 +111,7 @@ export default function VistaModulo() {
 
   return (
     <div className="layout-pantalla-completa">
-      <Upbar titulo={`Módulo · ${modulo.titulo}`} />
+      <Upbar titulo={`Módulo · ${modulo.titulo}`} volverA="/practica" />
 
       <section style={estiloIntro}>
         <p style={{ color: "var(--gris-texto)", margin: 0 }}>

@@ -43,7 +43,7 @@ export default function VistaSena() {
         <Upbar titulo="Seña" />
         <div style={estiloFinal}>
           <p>No se pudo cargar el catálogo: {error}</p>
-          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+          <button type="button" className="boton-primario" onClick={() => navigate("/practica")}>
             Volver al menú principal
           </button>
         </div>
@@ -57,7 +57,7 @@ export default function VistaSena() {
         <Upbar titulo="Seña no encontrada" />
         <div style={estiloFinal}>
           <p>No existe la seña «{senaId}».</p>
-          <button type="button" className="boton-primario" onClick={() => navigate("/")}>
+          <button type="button" className="boton-primario" onClick={() => navigate("/practica")}>
             Volver al menú principal
           </button>
         </div>
