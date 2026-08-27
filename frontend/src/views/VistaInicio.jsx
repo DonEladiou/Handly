@@ -3,12 +3,24 @@ import { HelpCircle } from "react-feather";
  * Pantalla de inicio: solo el contenido del home.
  * El Sidebar lo pone LayoutApp; esta vista no lo incluye.
  */
+import { useAuth } from "../context/AuthContext";
+
 export default function VistaInicio() {
+  const { user, logout } = useAuth();
+
   return (
     <div className="home">
-      <header>
-        <h1>Hola, usuario!</h1>
-        <h2>Bienvenido a Handly, la plataforma de aprendizaje de señas</h2>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div>
+          <h1>Hola, {user?.user_metadata?.username || user?.email || "usuario"}!</h1>
+          <h2>Bienvenido a Handly, la plataforma de aprendizaje de señas</h2>
+        </div>
+        <button
+          onClick={logout}
+          style={{ padding: "8px 16px", background: "#ff4d4d", color: "white", border: "none", borderRadius: "5px", cursor: "pointer" }}
+        >
+          Cerrar Sesión
+        </button>
       </header>
 
       <div className="home-grid">
@@ -31,7 +43,7 @@ export default function VistaInicio() {
               <p>Racha actual</p>
             </article>
             <article className="last-bag-card">
-            <span className="emoji">🎉</span>
+              <span className="emoji">🎉</span>
               <h3>Logro epico</h3>
               <p>Ultimo logro</p>
             </article>
