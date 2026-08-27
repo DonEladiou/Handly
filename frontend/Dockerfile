@@ -9,5 +9,4 @@ COPY . .
 
 EXPOSE 5173
 
-# Usamos --host para exponer el servidor fuera del contenedor
 CMD ["npm", "run", "dev", "--", "--host"]
