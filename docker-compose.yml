@@ -1,0 +1,18 @@
+services:
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules # Evita sobrescribir los módulos de Docker con los del host
+    # Vite cargará automáticamente el .env.local desde el volumen montado (/app)
+
+  ai-engine:
+    build:
+      context: ./ml/dinamico
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ml/dinamico:/app/ml/dinamico
