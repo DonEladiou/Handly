@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import CuadroCamara from "../components/CuadroCamara";
 import CuadroReferencia from "../components/CuadroReferencia";
 import BarraProgreso from "../components/BarraProgreso";
@@ -20,8 +20,6 @@ const estiloZonaAccion = {
   padding: "0 30px 28px",
 };
 
-// Caja de feedback negativo (seña incorrecta, rostro no detectado, etc.) —
-// mismo estilo que la caja verde de "aprobado" en BarraProgreso, pero en rojo.
 const estiloAvisoNegativo = {
   textAlign: "center",
   color: "#d32f2f",
@@ -40,15 +38,7 @@ const MENSAJES_ESTADO = {
   error: "Ocurrió un problema iniciando la detección. Intenta recargar la página.",
 };
 
-/**
- * Pantalla de práctica de UNA seña con flujo de botón:
- *   esperando → contando (3-2-1 en overlay) → grabando → resultado
- *
- * Durante "grabando" se captura el mejor % logrado en la ventana de tiempo
- * (2 s para estáticas, 3 s para dinámicas). Al terminar se muestra el resultado
- * con opciones de reintentar o volver al listado de señas del módulo.
- */
-export default function VistaPractica({ sena, onVolver }) {
+export default function VistaPractica({ sena, onVolver, onAprobado }) {
   const webcamRef = useRef(null);
   const {
     estado, fase, cuenta,
@@ -56,6 +46,13 @@ export default function VistaPractica({ sena, onVolver }) {
     aprobado, mensaje, avisoExpresion, rostroDetectado, rostroFaltante, landmarksRef,
     iniciar, reintentar,
   } = usePracticaSena(sena, webcamRef, true);
+
+  // Llamar onAprobado cuando el usuario pasa la seña
+  useEffect(() => {
+    if (fase === "resultado" && aprobado && onAprobado) {
+      onAprobado(resultado);
+    }
+  }, [fase, aprobado, resultado, onAprobado]);
 
   const avisarSinRostro =
     sena.modalidad === MODALIDAD.ROSTRO &&
@@ -145,6 +142,32 @@ export default function VistaPractica({ sena, onVolver }) {
               aprobado={aprobado}
               mensaje={mensaje ?? "Mejor coincidencia lograda"}
             />
+
+            {/* Animación de puntos obtenidos */}
+            {aprobado && sena.puntos > 0 && (
+              <div style={{
+                animation: "popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards",
+                textAlign: "center",
+                background: "var(--purpura)",
+                color: "white",
+                padding: "15px 30px",
+                borderRadius: "30px",
+                fontSize: "1.5rem",
+                fontWeight: "bold",
+                margin: "20px auto 0",
+                width: "fit-content",
+                boxShadow: "0 10px 20px rgba(119, 85, 204, 0.3)",
+              }}>
+                ⭐ +{sena.puntos} Puntos Obtenidos
+                <style>{`
+                  @keyframes popIn {
+                    0% { opacity: 0; transform: scale(0.5) translateY(20px); }
+                    100% { opacity: 1; transform: scale(1) translateY(0); }
+                  }
+                `}</style>
+              </div>
+            )}
+
             {rostroFaltante && (
               <div style={estiloAvisoNegativo}>
                 No se detectó el rostro en cámara

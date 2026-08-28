@@ -15,12 +15,17 @@ export default function VistaInicio() {
           <h1>Hola, {user?.user_metadata?.username || user?.email || "usuario"}!</h1>
           <h2>Bienvenido a Handly, la plataforma de aprendizaje de señas</h2>
         </div>
-        <button
-          onClick={logout}
-          style={{ padding: "8px 16px", background: "#ff4d4d", color: "white", border: "none", borderRadius: "5px", cursor: "pointer" }}
-        >
-          Cerrar Sesión
-        </button>
+        <div style={{ display: "flex", gap: "15px", alignItems: "center" }}>
+          <div style={{ background: "var(--purpura)", color: "white", padding: "8px 16px", borderRadius: "20px", fontWeight: "bold" }}>
+            ⭐ {user?.profile?.total_points || 0} Puntos
+          </div>
+          <button
+            onClick={logout}
+            style={{ padding: "8px 16px", background: "#ff4d4d", color: "white", border: "none", borderRadius: "5px", cursor: "pointer" }}
+          >
+            Cerrar Sesión
+          </button>
+        </div>
       </header>
 
       <div className="home-grid">

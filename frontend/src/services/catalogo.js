@@ -25,6 +25,8 @@ function mapearSena(lesson) {
 
   return {
     id: lesson.slug,
+    db_id: lesson.id,
+    puntos: lesson.reward_points ?? 0, // Toma estrictamente el valor de la base de datos
     nombre: lesson.title,
     tipo,
     modalidad,
@@ -63,13 +65,15 @@ export async function obtenerModulos() {
         display_order,
         is_available,
         lessons (
+          id,
           slug,
           title,
           description,
           sign_type,
           modality,
           media_url,
-          display_order
+          display_order,
+          reward_points
         )
       `
       )

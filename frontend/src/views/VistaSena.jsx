@@ -2,6 +2,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import Upbar from "../components/Upbar";
 import VistaPractica from "./VistaPractica";
 import { useCatalogo } from "../hooks/useCatalogo";
+import { useAuth } from "../context/AuthContext";
+import { guardarProgreso } from "../services/progreso";
+import { useState } from "react";
 
 const estiloFinal = {
   flex: 1,
@@ -14,17 +17,15 @@ const estiloFinal = {
   padding: 32,
 };
 
-/**
- * Práctica de UNA seña elegida desde el grid del módulo. La barra superior
- * vuelve al listado de señas del módulo, y la práctica se cierra con un
- * botón "Volver" (sin flujo de avance secuencial).
- */
 export default function VistaSena() {
   const { moduloId, senaId } = useParams();
   const navigate = useNavigate();
   const { estado, error, obtenerModulo } = useCatalogo();
+  const { user, refreshProfile } = useAuth();
+
   const modulo = obtenerModulo(moduloId);
   const sena = modulo?.senas.find((s) => s.id === senaId);
+  const [puntosGanados, setPuntosGanados] = useState(false);
 
   if (estado === "cargando") {
     return (
@@ -67,10 +68,23 @@ export default function VistaSena() {
 
   const volverA = `/modulo/${modulo.id}`;
 
+  const handleAprobado = async (scoreMatch) => {
+    if (!puntosGanados && user) {
+      setPuntosGanados(true);
+      await guardarProgreso(user.id, sena.db_id, scoreMatch, sena.puntos);
+      await refreshProfile(); // Refresca los puntos en el header/tienda
+    }
+  };
+
   return (
     <div className="layout-pantalla-completa">
       <Upbar titulo={`${modulo.titulo} · ${sena.nombre}`} volverA={volverA} />
-      <VistaPractica key={sena.id} sena={sena} onVolver={() => navigate(volverA)} />
+      <VistaPractica
+        key={sena.id}
+        sena={sena}
+        onVolver={() => navigate(volverA)}
+        onAprobado={handleAprobado}
+      />
     </div>
   );
 }
